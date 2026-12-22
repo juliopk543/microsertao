@@ -1394,7 +1394,7 @@
                                                                 Digital</span>IBRASO<span
                                                                 class="brand-light">conexões</span>
 <!-- banner-sub:inicio -->
-                                                            <span class="banner-sub">Canal digital de comunicação pública, integração com o transporte universitário.</span>
+                                                            <span class="banner-sub">Ônibus inteligente, monitoramento de passageiros via software.</span>
 <!-- banner-sub:fim -->
                                                         </h2>
                                                         <a class="btn circle btn-md btn-gradient wow fadeInUp banner-btn-desktop"
@@ -2490,13 +2490,46 @@
             img.src = 'images/casal.webp';
             img.alt = 'Casal usando o IBRASO conexões em um café';
             slider.appendChild(img);
-            // texto do subtitulo de cada banner
+            // descricoes de cada banner: com mais de uma, elas se revezam (a primeira da lista aparece antes)
             var sub = banner.querySelector('.banner-sub');
-            var TEXTOS = [sub ? sub.textContent : '', 'Canal digital de comunicação pública, integração com o setor gastronômico.'];
+            var TEXTOS = [
+                ['Ônibus inteligente, monitoramento de passageiros via software.', 'Canal digital de comunicação pública, integração com o transporte universitário.'],
+                ['Canal digital de comunicação pública, integração com o setor gastronômico.']
+            ];
+            var REVEZA = 5000;
             if (sub) sub.style.transition = 'opacity .3s ease';
             var TAGS1 = ['Check-in', 'Embarque', 'Comunicados', 'Destino', 'Avisos', 'Localização'];
             var TAGS2 = ['Cardápio digital', 'Rotas e passeios', 'Marés e praias', 'Cultura e região'];
-            var atual = 0, trocaTxt;
+            var atual = 0, trocaTxt, vez = 0, relogio;
+            function escrever(t) {
+                clearTimeout(trocaTxt);
+                sub.style.opacity = '0';
+                trocaTxt = setTimeout(function () { sub.textContent = t; sub.style.opacity = '1'; }, 300);
+            }
+            function revezar() {
+                clearInterval(relogio);
+                vez = 0;
+                if (!sub || TEXTOS[atual].length < 2) return;
+                relogio = setInterval(function () {
+                    vez = (vez + 1) % TEXTOS[atual].length;
+                    escrever(TEXTOS[atual][vez]);
+                }, REVEZA);
+            }
+            // reserva a altura da descricao mais longa, para o banner nao pular a cada troca
+            function reservarAltura() {
+                if (!sub) return;
+                var c = sub.cloneNode(false), maior = 0;
+                c.style.cssText = 'position:absolute;visibility:hidden;min-height:0;width:' + sub.offsetWidth + 'px';
+                sub.parentNode.appendChild(c);
+                TEXTOS[0].concat(TEXTOS[1]).forEach(function (t) { c.textContent = t; maior = Math.max(maior, c.offsetHeight); });
+                c.remove();
+                sub.style.minHeight = maior + 'px';
+            }
+            reservarAltura();
+            window.addEventListener('resize', reservarAltura);
+            window.addEventListener('load', reservarAltura);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(reservarAltura);
+            revezar();
             function mostrar(n, semUrl) {
                 if (n === atual) return;
                 atual = n;
@@ -2505,11 +2538,8 @@
                 if (window.rotaTagsLista) window.rotaTagsLista(segundo ? TAGS2 : TAGS1);
                 banner.classList.toggle('b2', segundo);
                 document.documentElement.classList.toggle('banner2', segundo);
-                if (sub) {
-                    clearTimeout(trocaTxt);
-                    sub.style.opacity = '0';
-                    trocaTxt = setTimeout(function () { sub.textContent = TEXTOS[n]; sub.style.opacity = '1'; }, 300);
-                }
+                if (sub) escrever(TEXTOS[n][0]);
+                revezar();
             }
             // banner 1 <-> card Secretaria de Transporte (1o); banner 2 <-> card Secretaria de Turismo (2o).
             // Os dois seguem juntos: o card muda o banner e o deslize no banner muda o card.
