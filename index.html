@@ -2455,6 +2455,14 @@
         .banner-slider.slid .is-active { transform: none; opacity: 0; }
         .banner-slider.slid .is-next { transform: scale(1); opacity: 1; }
         .banner-area .rota-tag { transition: opacity .4s; }
+        /* bolinhas para trocar a descricao (area de toque maior que o ponto) */
+        .banner-area .sub-dots { display: flex; height: 32px !important; margin: 10px 0 0 -10px; position: relative; z-index: 5; }
+        .banner-area .sub-dots.vazia { visibility: hidden; }
+        .banner-area .sub-dots button { width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .banner-area .sub-dots button::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; transition: background-color .3s ease; }
+        .banner-area .sub-dots button[aria-pressed="true"]::before { background: #fff; }
+        .banner-area .sub-dots button:focus { outline: none; }
+        .banner-area .sub-dots button:focus-visible { outline: 2px solid #fff; border-radius: 50%; }
         /* faixa da logo e navbar acompanham a cor do segundo banner */
         nav.navbar.navbar-default.bootsnav a.navbar-brand::before { transition: background-color .9s ease; }
         html.banner2 nav.navbar.navbar-default.bootsnav a.navbar-brand::before { background-color: #004b7c; }
@@ -2482,30 +2490,46 @@
             img.src = 'images/casal.webp';
             img.alt = 'Casal usando o IBRASO conexões em um café';
             slider.appendChild(img);
-            // descricoes de cada banner: com mais de uma, elas se revezam (a primeira da lista aparece antes)
+            // descricoes de cada banner: com mais de uma, aparecem bolinhas para a pessoa trocar (a primeira da lista abre)
             var sub = banner.querySelector('.banner-sub');
             var TEXTOS = [
                 ['Ônibus inteligente, software de bordo para monitoramento do veículo e dos passageiros.', 'Canal digital de comunicação pública, integração com o transporte universitário.'],
                 ['Canal digital de comunicação pública, integração com o setor gastronômico.']
             ];
-            var REVEZA = 5000;
             if (sub) sub.style.transition = 'opacity .3s ease';
             var TAGS1 = ['Check-in', 'Embarque', 'Comunicados', 'Destino', 'Avisos', 'Localização'];
             var TAGS2 = ['Cardápio digital', 'Rotas e passeios', 'Marés e praias', 'Cultura e região'];
-            var atual = 0, trocaTxt, vez = 0, relogio;
+            var atual = 0, trocaTxt;
             function escrever(t) {
                 clearTimeout(trocaTxt);
                 sub.style.opacity = '0';
                 trocaTxt = setTimeout(function () { sub.textContent = t; sub.style.opacity = '1'; }, 300);
             }
-            function revezar() {
-                clearInterval(relogio);
-                vez = 0;
-                if (!sub || TEXTOS[atual].length < 2) return;
-                relogio = setInterval(function () {
-                    vez = (vez + 1) % TEXTOS[atual].length;
-                    escrever(TEXTOS[atual][vez]);
-                }, REVEZA);
+            // bolinhas abaixo da descricao: so trocam no clique, nunca sozinhas
+            var bolinhas = document.createElement('div');
+            bolinhas.className = 'sub-dots';
+            bolinhas.setAttribute('role', 'group');
+            bolinhas.setAttribute('aria-label', 'Descrições do banner');
+            if (sub) sub.closest('h2').insertAdjacentElement('afterend', bolinhas);
+            function marcar(v) {
+                [].forEach.call(bolinhas.children, function (b, i) { b.setAttribute('aria-pressed', i === v ? 'true' : 'false'); });
+            }
+            function montarBolinhas() {
+                var lista = TEXTOS[atual];
+                bolinhas.classList.toggle('vazia', lista.length < 2);  // guarda o espaco, para o banner nao pular
+                bolinhas.innerHTML = '';
+                lista.forEach(function (t, i) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.setAttribute('aria-label', 'Ver descrição ' + (i + 1) + ' de ' + lista.length);
+                    b.addEventListener('click', function () {
+                        if (b.getAttribute('aria-pressed') === 'true') return;
+                        marcar(i);
+                        escrever(t);
+                    });
+                    bolinhas.appendChild(b);
+                });
+                marcar(0);
             }
             // reserva a altura da descricao mais longa, para o banner nao pular a cada troca
             function reservarAltura() {
@@ -2521,7 +2545,7 @@
             window.addEventListener('resize', reservarAltura);
             window.addEventListener('load', reservarAltura);
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(reservarAltura);
-            revezar();
+            montarBolinhas();
             function mostrar(n, semUrl) {
                 if (n === atual) return;
                 atual = n;
@@ -2531,7 +2555,7 @@
                 banner.classList.toggle('b2', segundo);
                 document.documentElement.classList.toggle('banner2', segundo);
                 if (sub) escrever(TEXTOS[n][0]);
-                revezar();
+                montarBolinhas();
             }
             // banner 1 <-> card Secretaria de Transporte (1o); banner 2 <-> card Secretaria de Turismo (2o).
             // Os dois seguem juntos: o card muda o banner e o deslize no banner muda o card.
