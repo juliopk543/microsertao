@@ -127,7 +127,7 @@ for pasta, trocas in PAGINAS.items():
         assert html.count("</body>") == 1, "esperava um unico </body>"
         if trocas.get("inicial"):
             bloco = "<script>window.BANNER_INICIAL = %d;</script>" % trocas["inicial"] + chr(10) + bloco
-            html = html.replace("Ônibus inteligente, monitoramento de passageiros via software.", "Canal digital de comunicação pública, integração com o setor gastronômico.", 1)
+            html = html.replace("O celular vira a central de bordo do ônibus, com controle de passageiros em tempo real.", "Canal digital de comunicação pública, integração com o setor gastronômico.", 1)
         html = html.replace("</body>", bloco + "</body>", 1)
     if "previa" in trocas:
         arq, tipo, larg, alt = trocas["previa"]
